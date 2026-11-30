@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account · Rewards Club</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div class="auth">
+    <div class="card auth-card">
+      <div class="auth-logo"><span class="logo-mark" id="logo"></span> Rewards Club</div>
+      <h1>Create your account</h1>
+      <p class="sub">Earn points on every product you buy and turn them into discounts.</p>
+      <div id="pending" class="notice hidden"></div>
+      <form id="form">
+        <div class="field"><label>Full name</label><input class="input" name="name" required autocomplete="name" placeholder="Your name"></div>
+        <div class="field"><label>Email</label><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+        <div class="field"><label>Mobile number <span class="muted">(optional)</span></label><input class="input" name="phone" type="tel" placeholder="98765 43210"></div>
+        <div class="field"><label>Password</label><input class="input" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"></div>
+        <button class="btn block" type="submit">Create account</button>
+      </form>
+      <p class="switch">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+  </div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

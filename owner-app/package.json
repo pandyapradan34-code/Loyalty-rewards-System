@@ -1,0 +1,9 @@
+{
+  "name": "loyalty-owner-app",
+  "private": true,
+  "description": "Owner portal (port 4000)",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  }
+}

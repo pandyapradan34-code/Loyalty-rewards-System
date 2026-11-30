@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   id            INT AUTO_INCREMENT PRIMARY KEY,
   name          VARCHAR(100) NOT NULL,
   email         VARCHAR(255) NOT NULL UNIQUE,
+  phone         VARCHAR(20) NULL,
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('customer','admin') NOT NULL DEFAULT 'customer',
   points        INT NOT NULL DEFAULT 0,
@@ -55,31 +56,33 @@ CREATE TABLE IF NOT EXISTS qr_codes (
 
 -- Ledger: every change to a customer's balance is recorded here
 CREATE TABLE IF NOT EXISTS point_transactions (
-  id            INT AUTO_INCREMENT PRIMARY KEY,
-  user_id       INT NOT NULL,
-  type          ENUM('EARN','WITHDRAW','REFUND') NOT NULL,
-  points        INT NOT NULL,           -- positive = added, negative = removed
-  qr_code_id    INT NULL,
-  withdrawal_id INT NULL,
-  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT NOT NULL,
+  type        ENUM('EARN','CONVERT','REFUND') NOT NULL,
+  points      INT NOT NULL,           -- positive = added, negative = removed
+  qr_code_id  INT NULL,
+  voucher_id  INT NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id),
   INDEX idx_tx_user (user_id)
 );
 
-CREATE TABLE IF NOT EXISTS withdrawals (
-  id              INT AUTO_INCREMENT PRIMARY KEY,
-  user_id         INT NOT NULL,
-  points          INT NOT NULL,
-  amount_paise    INT NOT NULL,
-  rate_points     INT NOT NULL,         -- rate snapshot at request time,
-  rate_paise      INT NOT NULL,         -- e.g. 1000 points = 2000 paise
-  upi_id          VARCHAR(100) NOT NULL,
-  status          ENUM('PENDING','PAID','REJECTED') NOT NULL DEFAULT 'PENDING',
-  payment_ref     VARCHAR(100) NULL,
-  admin_note      VARCHAR(255) NULL,
-  processed_by    INT NULL,
-  processed_at    TIMESTAMP NULL,
-  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+-- Points converted into a discount voucher for the customer's next purchase
+CREATE TABLE IF NOT EXISTS vouchers (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  code          VARCHAR(20) NOT NULL UNIQUE,   -- e.g. RWD-7KQ2-M9XA
+  user_id       INT NOT NULL,
+  points        INT NOT NULL,
+  amount_paise  INT NOT NULL,
+  rate_points   INT NOT NULL,         -- rate snapshot at conversion time,
+  rate_paise    INT NOT NULL,         -- e.g. 1000 points = 2000 paise
+  status        ENUM('ACTIVE','USED','CANCELLED') NOT NULL DEFAULT 'ACTIVE',
+  expires_at    TIMESTAMP NOT NULL,
+  used_at       TIMESTAMP NULL,
+  order_ref     VARCHAR(100) NULL,    -- invoice / order number it was used on
+  note          VARCHAR(255) NULL,
+  processed_by  INT NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (processed_by) REFERENCES users(id)
 );
@@ -105,5 +108,6 @@ CREATE TABLE IF NOT EXISTS settings (
 INSERT IGNORE INTO settings (name, value) VALUES
   ('conversion_points', '1000'),     -- 1000 points ...
   ('conversion_paise',  '2000'),     -- ... = Rs 20.00
-  ('min_withdraw_paise', '5000'),    -- minimum cash-out Rs 50
+  ('min_convert_paise', '2000'),     -- smallest voucher Rs 20
+  ('voucher_valid_days', '90'),
   ('default_product_points', '100');

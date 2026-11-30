@@ -8,7 +8,7 @@ The brief leaves many details open. Each gap below is filled with a choice and t
 | A1 | A QR sticker is placed **inside** the box (or under a scratch/peel layer), so only the buyer can see it. | If the code were visible on the shelf, anyone in the shop could scan it. Physical placement is the factory's job; the app assumes it. |
 | A2 | Owning the code = proof of purchase. No bill/receipt upload. | Receipt checking needs manual review or OCR and slows customers down. A secret one-time code is simple and good enough for a loyalty scheme. |
 | A3 | Each code is a 16-character random string from a 31-letter alphabet (no 0/O/1/I/L). | ~7×10²³ possible codes, so guessing is practically impossible; no confusing characters when typing by hand. |
-| A4 | The QR contains a link (`APP_URL/redeem.html?code=…`) so any phone camera can scan it without installing an app. The code is also printed as text for manual entry. | Customers should not need a special scanner app. |
+| A4 | The QR contains a link (`CUSTOMER_APP_URL/redeem?code=…`) so any phone camera can scan it without installing an app. The code is also printed as text for manual entry. | Customers should not need a special scanner app. |
 
 ## Fraud and reuse
 | # | Assumption | Why |
@@ -24,21 +24,22 @@ The brief leaves many details open. Each gap below is filled with a choice and t
 | # | Assumption | Why |
 |---|-----------|-----|
 | A11 | Points per box are set per product, default **100**. | Expensive products can give more points. |
-| A12 | The owner sets the rate as "X points = ₹Y". Default **1000 points = ₹20**, minimum withdrawal **₹50**. | Matches the client's example; editable any time. |
+| A12 | The owner sets the rate as "X points = ₹Y". Default **1000 points = ₹20**, minimum voucher **₹20**. | Matches the client's example; editable any time. |
 | A13 | Money is stored in **paise** (integers); conversion rounds **down**. | Avoids floating-point errors; the factory never pays more than the rate. |
-| A14 | Changing the rate affects only **new** withdrawal requests; each request stores the rate used. | Fair to customers who already asked for a payout. |
+| A14 | Changing the rate affects only **new** vouchers; each voucher stores the rate used. | Fair to customers who already converted points. |
 | A15 | Changing a product's points affects only **new** batches; printed codes keep their value. | The printed sticker says "earn 100 pts" – it must stay true. |
-| A16 | Payout is via **UPI only**. The owner pays from their own UPI app, then marks the request paid with the UPI reference. No payment-gateway integration. | A real payout API (e.g. RazorpayX) needs business KYC; manual approval also acts as a final fraud check. |
-| A17 | Points are deducted when the withdrawal is **requested**; rejecting refunds them. | Prevents spending the same points twice while a request is pending. |
+| A16 | Points are converted into a **discount voucher** for the next purchase, not paid out as cash. | Client wants loyalty: a discount brings the customer back to buy again, and no payment gateway/KYC is needed. |
+| A17 | Points are deducted when the voucher is **created**; the owner can cancel an unused voucher and the points are refunded. | Points cannot be spent twice. |
+| A18 | A voucher has a random code `RWD-XXXX-XXXX`, is valid **90 days** (owner-editable) and can be used **once**, on one bill. The owner (or billing staff) checks the code in the owner portal and marks it used with the invoice number. | Works for shop counters and phone/online orders without integrating a billing system. |
 
 ## Users and access
 | # | Assumption | Why |
 |---|-----------|-----|
-| A18 | Customers log in with email + password (no Google/OTP). | Simplest to build and demo; no external accounts needed. |
-| A19 | There is a single owner/admin account, created by a script from `.env`. Nobody can sign up as admin. | Prevents privilege escalation via the sign-up form. |
-| A20 | One account per email; no email verification. | Out of scope for an assignment; noted as future work. |
-| A21 | It is a responsive web app, not a native mobile app. | Works on any phone browser and on the owner's laptop. |
+| A19 | Customers sign in with email + password (no Google/OTP); mobile number is optional on the profile. | Simplest to build and demo; no external accounts needed. |
+| A20 | There is a single owner account, created by a script from `.env`. The customer app and owner portal are **separate apps with separate URLs and logins**; nobody can sign up as owner. | Clear separation of client and server sides; prevents privilege escalation. |
+| A21 | One account per email; no email verification. | Out of scope for an assignment; noted as future work. |
+| A22 | Both apps are web apps (customer app designed mobile-first), not native apps. | Works on any phone browser and on the owner's laptop. |
 
 ## Future work (not built)
-Email/OTP verification, code expiry dates, automatic UPI payouts, rewards catalogue (gifts instead
-of cash), per-day earning caps, deployment with HTTPS.
+Email/OTP verification, QR code expiry dates, integration with a billing/e-commerce system to apply
+vouchers automatically, rewards catalogue, per-day earning caps, deployment with HTTPS.

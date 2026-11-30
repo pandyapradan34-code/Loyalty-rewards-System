@@ -1,0 +1,9 @@
+{
+  "name": "loyalty-customer-app",
+  "private": true,
+  "description": "Customer app (port 3000)",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  }
+}

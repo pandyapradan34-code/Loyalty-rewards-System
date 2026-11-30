@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Rewards Club</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div class="auth">
+    <div class="card auth-card">
+      <div class="auth-logo"><span class="logo-mark" id="logo"></span> Rewards Club</div>
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to scan products and collect reward points.</p>
+      <div id="pending" class="notice hidden"></div>
+      <form id="form">
+        <div class="field"><label>Email</label><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+        <div class="field"><label>Password</label><input class="input" name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></div>
+        <button class="btn block" type="submit">Sign in</button>
+      </form>
+      <p class="switch">New here? <a href="/signup">Create an account</a></p>
+    </div>
+  </div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

@@ -58,4 +58,32 @@ points and the code text for manual entry. I opened the generated PDF to check t
 confirm it opens the redeem link.
 
 ---
+### 8. ❌ AI misunderstood the requirements – one shared app and cash payouts
+**What happened:** The first version had one login page for everyone, a basic UI, and paid points out
+as **cash to a UPI ID**.
+**How I noticed:** When I ran it, it didn't match what I had asked for. Customer and owner need to be
+**separate sides with separate pages and URLs**, and points should become a **discount on the next
+purchase**, not cash.
+**Fix:** Asked the AI to rebuild it as two separate apps (customer app at `/…`, owner portal at
+`/admin/…`, separate logins that reject the other role), replaced withdrawals with discount
+vouchers (`RWD-XXXX-XXXX`, used once, owner marks used at billing), added an in-app QR scanner and
+profile page, and redesigned the UI. Added tests that a customer cannot log in to the owner portal.
+
+### 9. ❌ AI mistake – login rate limit broke the tests
+**What happened:** After adding more tests, 4 tests failed with `429 Too Many Requests`.
+**How I noticed:** Test output showed `429 !== 201` on account creation.
+**Cause:** The login/sign-up limit (20 per 15 min per IP) is correct for real users, but the test
+suite creates more than 20 accounts from one IP.
+**Fix:** Made the limit configurable (`AUTH_RATE_LIMIT` in `.env`) and raised it only inside the tests,
+so production keeps the protection.
+
+### 10. Splitting into two separately running apps
+**Prompt:** Make a separate folder for customer and owner, and run both separately.
+**Result:** Restructured into `customer-app/` (port 3000) and `owner-app/` (port 4000), with common code
+in `shared/`. Moving files broke paths: the `.env` file was no longer found when starting an app from its
+own folder (dotenv looks in the current folder), and tests still imported `src/...`.
+**How I noticed / fix:** Tests failed with `Cannot find module '../src/lib/rewards'`; fixed imports and
+added `shared/env.js`, which always loads the `.env` from the project root. Added a test that owner APIs
+return 404 on the customer app.
+
 <!-- Add your own entries below as you keep working (e.g. anything you changed after testing on your laptop). -->

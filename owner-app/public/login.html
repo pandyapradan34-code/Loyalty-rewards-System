@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner sign in · Rewards Club</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div class="auth admin-auth">
+    <div class="card auth-card">
+      <div class="auth-logo"><span class="logo-mark" id="logo"></span> Rewards Club <span class="badge ACTIVE">Owner</span></div>
+      <h1>Owner portal</h1>
+      <p class="sub">Manage products, QR codes, rewards and vouchers.</p>
+      <form id="form">
+        <div class="field"><label>Email</label><input class="input" name="email" type="email" required autocomplete="username"></div>
+        <div class="field"><label>Password</label><input class="input" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn block" type="submit">Sign in to dashboard</button>
+      </form>
+      <p class="switch small">This portal is for the factory owner only.</p>
+    </div>
+  </div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

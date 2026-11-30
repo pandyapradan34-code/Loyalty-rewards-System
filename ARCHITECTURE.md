@@ -5,7 +5,7 @@
 | Choice | Reason |
 |--------|--------|
 | **Node.js + Express** | One language (JavaScript) for frontend and backend; huge ecosystem for QR and PDF; simple to run locally. |
-| **MySQL** | The data is relational (users → points → withdrawals, products → batches → codes). We need **transactions and row locks** for one-time redemption, and a `UNIQUE` index guarantees no duplicate codes. |
+| **MySQL** | The data is relational (users → points → vouchers, products → batches → codes). We need **transactions and row locks** for one-time redemption, and a `UNIQUE` index guarantees no duplicate codes. |
 | **Plain HTML/CSS/JS frontend** | No build step; easy to explain every line; served by the same Express server so there is no CORS setup. |
 | **JWT + bcrypt** | Stateless login that works for both customers and the owner; passwords are never stored in plain text. |
 | **qrcode + pdfkit** | Generate QR images and a print-ready A4 sticker sheet on the server. |
@@ -15,19 +15,23 @@
 
 ```mermaid
 flowchart LR
-  subgraph Customer phone
-    C1[Phone camera scans QR on box] --> C2[redeem.html?code=...]
-    C3[dashboard.html]
+  subgraph CA[customer-app :3000]
+    C1[Pages: home, scan, rewards, history, profile]
+    C2[API: /api/customer, /api/auth/customer]
   end
-  subgraph Owner laptop
-    A1[admin.html]
+  subgraph OA[owner-app :4000]
+    O1[Pages: dashboard, products, QR codes, vouchers, customers, settings]
+    O2[API: /api/admin, /api/auth/admin]
   end
-  C2 -->|POST /api/customer/redeem| S[Express API]
-  C3 -->|summary / withdraw| S
-  A1 -->|/api/admin/*| S
-  S --> DB[(MySQL)]
-  S -->|PDF of QR stickers| A1
-  A1 -. pays via own UPI app .-> U[Customer UPI]
+  P[Customer phone] --> C1
+  C1 --> C2
+  O[Factory owner] --> O1
+  O1 --> O2
+  C2 --> DB[(MySQL)]
+  O2 --> DB
+  O2 -->|PDF of QR stickers linking to customer-app| O
+  SH[shared/: db, rewards logic, auth] -.-> C2
+  SH -.-> O2
 ```
 
 ## Redeem flow (fraud protection)
@@ -54,21 +58,35 @@ sequenceDiagram
 A second request for the same code waits on the row lock and then sees `REDEEMED`, so only one
 customer can ever get the points (verified by an automated test with 10 parallel requests).
 
-## Withdrawal flow
+## Discount voucher flow
 
 ```mermaid
 stateDiagram-v2
-  [*] --> PENDING: customer requests\n(points deducted immediately)
-  PENDING --> PAID: owner pays via UPI,\nenters reference
-  PENDING --> REJECTED: owner rejects\n(points refunded)
+  [*] --> ACTIVE: customer converts points\n(points deducted immediately)
+  ACTIVE --> USED: owner checks code at billing,\nenters invoice number
+  ACTIVE --> CANCELLED: owner cancels\n(points refunded)
+  ACTIVE --> EXPIRED: validity days pass
 ```
+
+## Two separate apps
+
+| | customer-app | owner-app |
+|--|--|--|
+| Port | 3000 (`CUSTOMER_PORT`) | 4000 (`OWNER_PORT`) |
+| APIs | `/api/auth/customer/*`, `/api/customer/*` | `/api/auth/admin/*`, `/api/admin/*` |
+| Pages | `customer-app/public/` | `owner-app/public/` |
+
+Both import `shared/` (DB pool, reward logic, JWT middleware, login-route factory, Express setup) and use
+the same MySQL database and `.env`. Each login endpoint only accepts its own role, and the owner APIs
+are not mounted in the customer app at all (an automated test checks they return 404 there). The owner
+app prints QR codes that link to the customer app (`CUSTOMER_APP_URL/redeem?code=…`).
 
 ## Data model
 
 ```mermaid
 erDiagram
   users ||--o{ point_transactions : has
-  users ||--o{ withdrawals : requests
+  users ||--o{ vouchers : converts
   users ||--o{ scan_attempts : makes
   products ||--o{ qr_batches : printed_in
   qr_batches ||--o{ qr_codes : contains
@@ -112,18 +130,19 @@ erDiagram
     enum type
     int points
     int qr_code_id
-    int withdrawal_id
+    int voucher_id
   }
-  withdrawals {
+  vouchers {
     int id PK
+    string code UK
     int user_id FK
     int points
     int amount_paise
     int rate_points
     int rate_paise
-    string upi_id
     enum status
-    string payment_ref
+    datetime expires_at
+    string order_ref
   }
   scan_attempts {
     int id PK
@@ -140,25 +159,33 @@ erDiagram
 
 Key points:
 - `qr_codes.code` is `UNIQUE`; `status` is `ACTIVE → REDEEMED` or `ACTIVE → VOID`, never back.
-- `users.points` is a cached balance; `point_transactions` is the full ledger (EARN, WITHDRAW, REFUND),
-  so every point can be traced to a box or a withdrawal.
-- Money is stored as integer **paise**. `withdrawals` keeps the rate used at request time.
-- `settings` holds `conversion_points`, `conversion_paise`, `min_withdraw_paise`, `default_product_points`.
+- `users.points` is a cached balance; `point_transactions` is the full ledger (EARN, CONVERT, REFUND),
+  so every point can be traced to a box or a voucher.
+- Money is stored as integer **paise**. `vouchers` keeps the rate used at conversion time.
+- `settings` holds `conversion_points`, `conversion_paise`, `min_convert_paise`, `voucher_valid_days`, `default_product_points`.
 
 ## Folder structure
 
 ```
-db/schema.sql            tables + default settings
-src/app.js               Express app (routes, security, error handler)
-src/server.js            starts the server
-src/db.js                MySQL connection pool
-src/lib/rewards.js       code generation, money conversion, validation (pure, unit tested)
-src/lib/settings.js      read/update owner settings
-src/middleware/auth.js   JWT + role checks
-src/routes/auth.js       register, login, me
-src/routes/customer.js   redeem, summary, withdraw
-src/routes/admin.js      stats, products, batches, PDF, withdrawals, customers, scan log, settings
-src/scripts/             init-db, seed-admin
-public/                  HTML pages + JS + CSS
-tests/                   unit + API tests
+db/schema.sql                 tables + default settings
+shared/env.js                 loads the root .env (works from any folder)
+shared/db.js                  MySQL connection pool
+shared/create-app.js          common Express setup (helmet, JSON, error handler)
+shared/auth-routes.js         register/login routes for a given role
+shared/middleware/auth.js     JWT + role checks
+shared/lib/rewards.js         code generation, money conversion (pure, unit tested)
+shared/lib/settings.js        read/update owner settings
+shared/scripts/               init-db, seed-admin
+
+customer-app/server.js        starts the customer app (port 3000)
+customer-app/app.js           customer routes + pages
+customer-app/routes/customer.js  redeem, summary, profile, convert to voucher
+customer-app/public/          customer pages, js/, assets/ (css + helpers)
+
+owner-app/server.js           starts the owner portal (port 4000)
+owner-app/app.js              owner routes + pages
+owner-app/routes/admin.js     stats, products, batches, PDF, vouchers, customers, scan log, settings
+owner-app/public/             owner pages, js/, assets/
+
+tests/                        unit + API tests (test both apps)
 ```

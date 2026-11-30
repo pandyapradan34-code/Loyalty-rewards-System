@@ -1,7 +1,7 @@
 // Unit tests for pure logic - no database needed
 const test = require('node:test');
 const assert = require('node:assert');
-const r = require('../src/lib/rewards');
+const r = require('../shared/lib/rewards');
 
 test('generateCode makes 16-character codes from the safe alphabet', () => {
   const code = r.generateCode();
@@ -49,9 +49,11 @@ test('formatRupees', () => {
   assert.strictEqual(r.formatRupees(5000), '₹50.00');
 });
 
-test('isValidUpi', () => {
-  assert.ok(r.isValidUpi('pradan@okaxis'));
-  assert.ok(r.isValidUpi('9876543210@ybl'));
-  assert.ok(!r.isValidUpi('not-a-upi'));
-  assert.ok(!r.isValidUpi('a@'));
+test('voucher codes look like RWD-XXXX-XXXX', () => {
+  assert.match(r.generateVoucherCode(), /^RWD-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+});
+
+test('extractCode reads a full scanned URL or a bare code', () => {
+  assert.strictEqual(r.extractCode('http://192.168.1.5:3000/redeem?code=ABCDEFGHJKMNPQRS'), 'ABCDEFGHJKMNPQRS');
+  assert.strictEqual(r.extractCode('abcd efgh jkmn pqrs'), 'ABCDEFGHJKMNPQRS');
 });
