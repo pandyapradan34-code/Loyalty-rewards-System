@@ -8,6 +8,7 @@
     "owner": "node owner-app/server.js",
     "db:init": "node shared/scripts/init-db.js",
     "seed:admin": "node shared/scripts/seed-admin.js",
+    "seed:demo": "node shared/scripts/seed-demo.js",
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
   },
   "engines": {
