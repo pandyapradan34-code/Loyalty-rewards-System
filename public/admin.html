@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header><h1>🏭 Owner Dashboard</h1><button id="logout" class="small">Logout</button></header>
+  <main>
+    <div class="tabs" id="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="products">Products</button>
+      <button data-tab="batches">QR Batches</button>
+      <button data-tab="withdrawals">Withdrawals</button>
+      <button data-tab="customers">Customers</button>
+      <button data-tab="attempts">Scan Log</button>
+      <button data-tab="settings">Settings</button>
+    </div>
+
+    <!-- Overview -->
+    <section id="overview">
+      <div class="stats" id="stats"></div>
+      <div class="row" style="margin-top:16px">
+        <div class="card scroll"><h2>Scans per day (last 14 days)</h2>
+          <table><thead><tr><th>Day</th><th>Scans</th></tr></thead><tbody id="daily"></tbody></table></div>
+        <div class="card scroll"><h2>By product</h2>
+          <table><thead><tr><th>Product</th><th>Codes</th><th>Redeemed</th></tr></thead><tbody id="byproduct"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Products -->
+    <section id="products" class="hidden">
+      <div class="card">
+        <h2>Add product</h2>
+        <form id="product-form" class="row">
+          <div><label>Name</label><input name="name" required></div>
+          <div><label>SKU</label><input name="sku" required></div>
+          <div><label>Points per box</label><input name="points" type="number" min="1" placeholder="default"></div>
+          <div><button type="submit">Add</button></div>
+        </form>
+        <div id="product-msg" class="msg"></div>
+      </div>
+      <div class="card scroll"><table><thead><tr><th>ID</th><th>Name</th><th>SKU</th><th>Points</th><th>Active</th><th>Codes</th><th>Redeemed</th><th></th></tr></thead>
+        <tbody id="product-list"></tbody></table></div>
+    </section>
+
+    <!-- Batches -->
+    <section id="batches" class="hidden">
+      <div class="card">
+        <h2>Generate QR codes</h2>
+        <p class="muted">Each code is unique and can be redeemed only once. Download the PDF and print it on stickers for the boxes.</p>
+        <form id="batch-form" class="row">
+          <div><label>Product</label><select name="productId" id="batch-product" required></select></div>
+          <div><label>Quantity (max 5000)</label><input name="quantity" type="number" min="1" max="5000" required></div>
+          <div><label>Note</label><input name="note" placeholder="e.g. Nov production"></div>
+          <div><button type="submit">Generate</button></div>
+        </form>
+        <div id="batch-msg" class="msg"></div>
+      </div>
+      <div class="card scroll"><table><thead><tr><th>Batch</th><th>Product</th><th>Qty</th><th>Pts each</th><th>Redeemed</th><th>Void</th><th>Created</th><th></th></tr></thead>
+        <tbody id="batch-list"></tbody></table></div>
+      <div class="card scroll hidden" id="codes-card"><h2 id="codes-title"></h2>
+        <table><thead><tr><th>Code</th><th>Status</th><th>Points</th><th>Redeemed by</th><th>At</th></tr></thead><tbody id="code-list"></tbody></table></div>
+    </section>
+
+    <!-- Withdrawals -->
+    <section id="withdrawals" class="hidden">
+      <div class="card">
+        <label>Show</label>
+        <select id="wd-filter" style="max-width:200px"><option value="PENDING">Pending</option><option value="PAID">Paid</option><option value="REJECTED">Rejected</option><option value="">All</option></select>
+        <p class="muted">Pay the customer from your UPI app, then click "Mark paid" and enter the UPI reference number.</p>
+      </div>
+      <div class="card scroll"><table><thead><tr><th>ID</th><th>Customer</th><th>Points</th><th>Amount</th><th>UPI</th><th>Status</th><th>Requested</th><th></th></tr></thead>
+        <tbody id="wd-list"></tbody></table></div>
+    </section>
+
+    <!-- Customers -->
+    <section id="customers" class="hidden">
+      <div class="card scroll"><p class="muted">Customers with many failed scans in the last 24h are shown first - they may be guessing codes.</p>
+        <table><thead><tr><th>Name</th><th>Email</th><th>Points</th><th>Scans</th><th>Failed (24h)</th><th>Status</th><th></th></tr></thead>
+        <tbody id="cust-list"></tbody></table></div>
+    </section>
+
+    <!-- Attempts -->
+    <section id="attempts" class="hidden">
+      <div class="card scroll"><table><thead><tr><th>Time</th><th>Customer</th><th>Code</th><th>Result</th><th>IP</th></tr></thead>
+        <tbody id="attempt-list"></tbody></table></div>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings" class="hidden">
+      <div class="card narrow">
+        <h2>Points value</h2>
+        <form id="settings-form">
+          <div class="row">
+            <div><label>Points</label><input name="conversionPoints" type="number" min="1" required></div>
+            <div><label>= Rupees</label><input name="conversionRupees" type="number" min="0.01" step="0.01" required></div>
+          </div>
+          <label>Minimum withdrawal (₹)</label><input name="minWithdrawRupees" type="number" min="0" step="0.01" required>
+          <label>Default points for new products</label><input name="defaultProductPoints" type="number" min="1" required>
+          <button type="submit">Save</button>
+        </form>
+        <div id="settings-msg" class="msg"></div>
+        <p class="muted">A new rate applies to new withdrawal requests. Pending requests keep the rate they were made at.</p>
+      </div>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
